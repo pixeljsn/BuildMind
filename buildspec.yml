@@ -1,0 +1,29 @@
+version: 0.2
+
+phases:
+  install:
+    commands:
+      - pip install -r requirements.txt
+      - curl -sSL https://github.com/buildpacks/pack/releases/latest/download/pack-linux.tgz | tar -xz
+      - mv pack /usr/local/bin/
+
+  pre_build:
+    commands:
+      - echo "Running Claude Agent SDK analysis..."
+      - python ai_analyzer.py --repo . --output analysis.json
+      - echo "Validating output..."
+      - python validate.py --input analysis.json --output decision.json
+
+  build:
+    commands:
+      - bash build_executor.sh
+
+  post_build:
+    commands:
+      - docker push "$IMAGE_URI"
+
+artifacts:
+  files:
+    - analysis.json
+    - decision.json
+    - build_events.jsonl
